@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Library Value Calculator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .calc-container {
+      max-width: 720px;
+      margin: 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 20px;
+    }
+
+    .calc-header {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .calc-header h1 {
+      margin: 0 0 4px;
+      font-size: 1.4rem;
+    }
+
+    .calc-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .calc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .item-label {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .item-sub {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .unit-price {
+      font-weight: 600;
+      min-width: 62px;
+      text-align: right;
+    }
+
+    .qty-input {
+      width: 76px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      text-align: right;
+    }
+
+    .calc-footer {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .total-label {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .total-amount {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .reset-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: #f1f5f9;
+    }
+
+    @media (max-width: 540px) {
+      .calc-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .item-right {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calc-container">
+    <header class="calc-header">
+      <h1>Library Value Calculator</h1>
+      <p>Select items and enter quantities to estimate how much you saved using the library.</p>
+    </header>
+
+    <form id="calculator-form">
+      <div id="items-list"></div>
+
+      <div class="calc-footer">
+        <div>
+          <div class="total-label">Your Estimated Savings</div>
+          <div id="total-display" class="total-amount">$0.00</div>
+        </div>
+        <button type="button" id="reset-btn" class="reset-btn">Reset All</button>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const ITEMS = [
+      { id: "eaudiobooks", name: "eAudiobooks", price: 24.00 },
+      { id: "ebooks", name: "eBooks", price: 11.00 },
+      { id: "digital-media", name: "Digital Media", subtitle: "Movies, music, and other streaming services", price: 4.00 },
+      { id: "books-adults", name: "Books for Adults", price: 17.00 },
+      { id: "books-teens", name: "Books for Teens", price: 12.00 },
+      { id: "books-children", name: "Books for Children", price: 17.00 },
+      { id: "zip-books", name: "Zip Books", price: 16.00 },
+      { id: "interlibrary-loans", name: "Interlibrary Loans", price: 10.00 },
+      { id: "museum-passes", name: "Museum Passes", price: 25.00 },
+      { id: "research-learning", name: "Research & Learning Tools", price: 20.00 },
+      { id: "meeting-room", name: "Meeting Room Use", price: 25.00 },
+      { id: "makerspace-use", name: "Makerspace Use", price: 35.00 },
+      { id: "adult-events", name: "Adult Events & Programs", price: 15.00 },
+      { id: "young-adult-programs", name: "Young Adult Programs", price: 12.00 },
+      { id: "childrens-programs", name: "Children's Programs", price: 7.00 },
+      { id: "computer-use", name: "Computer Use", subtitle: "Per Hour", price: 12.00 }
+    ];
+
+    const itemsList = document.getElementById("items-list");
+    const totalDisplay = document.getElementById("total-display");
+    const resetBtn = document.getElementById("reset-btn");
+
+    function formatCurrency(num) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD"
+      }).format(num);
+    }
+
+    function renderItems() {
+      itemsList.innerHTML = "";
+      ITEMS.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "calc-row";
+
+        const subtitleHtml = item.subtitle
+          ? `<span class="item-sub">${item.subtitle}</span>`
+          : "";
+
+        row.innerHTML = `
+          <div class="item-left">
+            <input type="checkbox" id="chk-${item.id}" data-id="${item.id}" />
+            <label for="chk-${item.id}" class="item-label">
+              ${item.name}
+              ${subtitleHtml}
+            </label>
+          </div>
+          <div class="item-right">
+            <span class="unit-price">${formatCurrency(item.price)}</span>
+            <input
+              type="number"
+              class="qty-input"
+              id="qty-${item.id}"
+              data-id="${item.id}"
+              min="0"
+              step="1"
+              value="1"
+              aria-label="${item.name} quantity"
+            />
+          </div>
+        `;
+        itemsList.appendChild(row);
+      });
+    }
+
+    function calculateTotal() {
+      let total = 0;
+      ITEMS.forEach((item) => {
+        const checkbox = document.getElementById(`chk-${item.id}`);
+        const qtyInput = document.getElementById(`qty-${item.id}`);
+        let qty = parseInt(qtyInput.value, 10);
+
+        if (isNaN(qty) || qty < 0) {
+          qty = 0;
+          qtyInput.value = 0;
+        }
+
+        if (checkbox.checked) {
+          total += item.price * qty;
+        }
+      });
+
+      totalDisplay.textContent = formatCurrency(total);
+    }
+
+    itemsList.addEventListener("change", (e) => {
+      if (e.target.matches('input[type="checkbox"]')) {
+        calculateTotal();
+      }
+    });
+
+    itemsList.addEventListener("input", (e) => {
+      if (e.target.matches(".qty-input")) {
+        const checkbox = document.getElementById(`chk-${e.target.dataset.id}`);
+        const qty = parseInt(e.target.value, 10);
+        if (!isNaN(qty) && qty > 0 && !checkbox.checked) {
+          checkbox.checked = true;
+        }
+        calculateTotal();
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      ITEMS.forEach((item) => {
+        document.getElementById(`chk-${item.id}`).checked = false;
+        document.getElementById(`qty-${item.id}`).value = 1;
+      });
+      calculateTotal();
+    });
+
+    renderItems();
+    calculateTotal();
+  </script>
+</body>
+</html>
