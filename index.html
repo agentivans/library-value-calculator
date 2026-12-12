@@ -191,10 +191,10 @@
       { id: "eaudiobooks", name: "eAudiobooks", price: 24.00 },
       { id: "ebooks", name: "eBooks", price: 11.00 },
       { id: "digital-media", name: "Digital Media", subtitle: "Movies, music, and other streaming services", price: 4.00 },
+      { id: "cds-lps", name: "CDs/LPs", price: 14.00 },
       { id: "books-adults", name: "Books for Adults", price: 17.00 },
       { id: "books-teens", name: "Books for Teens", price: 12.00 },
       { id: "books-children", name: "Books for Children", price: 17.00 },
-      { id: "zip-books", name: "Zip Books", price: 16.00 },
       { id: "interlibrary-loans", name: "Interlibrary Loans", price: 10.00 },
       { id: "museum-passes", name: "Museum Passes", price: 25.00 },
       { id: "research-learning", name: "Research & Learning Tools", price: 20.00 },
@@ -203,7 +203,8 @@
       { id: "adult-events", name: "Adult Events & Programs", price: 15.00 },
       { id: "young-adult-programs", name: "Young Adult Programs", price: 12.00 },
       { id: "childrens-programs", name: "Children's Programs", price: 7.00 },
-      { id: "computer-use", name: "Computer Use", subtitle: "Per Hour", price: 12.00 }
+      { id: "computer-use", name: "Computer Use", subtitle: "Per Hour", price: 12.00 },
+      { id: "printing", name: "Printing", price: 1.00 }
     ];
 
     const itemsList = document.getElementById("items-list");
@@ -218,37 +219,53 @@
     }
 
     function renderItems() {
-      itemsList.innerHTML = "";
+      itemsList.replaceChildren();
+
       ITEMS.forEach((item) => {
         const row = document.createElement("div");
         row.className = "calc-row";
 
-        const subtitleHtml = item.subtitle
-          ? `<span class="item-sub">${item.subtitle}</span>`
-          : "";
+        const left = document.createElement("div");
+        left.className = "item-left";
 
-        row.innerHTML = `
-          <div class="item-left">
-            <input type="checkbox" id="chk-${item.id}" data-id="${item.id}" />
-            <label for="chk-${item.id}" class="item-label">
-              ${item.name}
-              ${subtitleHtml}
-            </label>
-          </div>
-          <div class="item-right">
-            <span class="unit-price">${formatCurrency(item.price)}</span>
-            <input
-              type="number"
-              class="qty-input"
-              id="qty-${item.id}"
-              data-id="${item.id}"
-              min="0"
-              step="1"
-              value="1"
-              aria-label="${item.name} quantity"
-            />
-          </div>
-        `;
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.id = `chk-${item.id}`;
+        checkbox.dataset.id = item.id;
+
+        const label = document.createElement("label");
+        label.htmlFor = `chk-${item.id}`;
+        label.className = "item-label";
+        label.textContent = item.name;
+
+        if (item.subtitle) {
+          const sub = document.createElement("span");
+          sub.className = "item-sub";
+          sub.textContent = item.subtitle;
+          label.appendChild(sub);
+        }
+
+        left.append(checkbox, label);
+
+        const right = document.createElement("div");
+        right.className = "item-right";
+
+        const priceSpan = document.createElement("span");
+        priceSpan.className = "unit-price";
+        priceSpan.textContent = formatCurrency(item.price);
+
+        const qtyInput = document.createElement("input");
+        qtyInput.type = "number";
+        qtyInput.className = "qty-input";
+        qtyInput.id = `qty-${item.id}`;
+        qtyInput.dataset.id = item.id;
+        qtyInput.min = "0";
+        qtyInput.step = "1";
+        qtyInput.value = "1";
+        qtyInput.setAttribute("aria-label", `${item.name} quantity`);
+
+        right.append(priceSpan, qtyInput);
+        row.append(left, right);
         itemsList.appendChild(row);
       });
     }
@@ -258,8 +275,9 @@
       ITEMS.forEach((item) => {
         const checkbox = document.getElementById(`chk-${item.id}`);
         const qtyInput = document.getElementById(`qty-${item.id}`);
-        let qty = parseInt(qtyInput.value, 10);
+        if (!checkbox || !qtyInput) return;
 
+        let qty = parseInt(qtyInput.value, 10);
         if (isNaN(qty) || qty < 0) {
           qty = 0;
           qtyInput.value = 0;
@@ -283,7 +301,7 @@
       if (e.target.matches(".qty-input")) {
         const checkbox = document.getElementById(`chk-${e.target.dataset.id}`);
         const qty = parseInt(e.target.value, 10);
-        if (!isNaN(qty) && qty > 0 && !checkbox.checked) {
+        if (checkbox && !isNaN(qty) && qty > 0 && !checkbox.checked) {
           checkbox.checked = true;
         }
         calculateTotal();
@@ -292,8 +310,10 @@
 
     resetBtn.addEventListener("click", () => {
       ITEMS.forEach((item) => {
-        document.getElementById(`chk-${item.id}`).checked = false;
-        document.getElementById(`qty-${item.id}`).value = 1;
+        const checkbox = document.getElementById(`chk-${item.id}`);
+        const qtyInput = document.getElementById(`qty-${item.id}`);
+        if (checkbox) checkbox.checked = false;
+        if (qtyInput) qtyInput.value = 1;
       });
       calculateTotal();
     });
