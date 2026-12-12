@@ -232,7 +232,8 @@
           <div class="item-left">
             <input type="checkbox" id="chk-${item.id}" data-id="${item.id}" />
             <label for="chk-${item.id}" class="item-label">
-              ${item.name}${subtitleHtml}
+              ${item.name}
+              ${subtitleHtml}
             </label>
           </div>
           <div class="item-right">
@@ -245,4 +246,61 @@
               min="0"
               step="1"
               value="1"
-              aria-label="${item
+              aria-label="${item.name} quantity"
+            />
+          </div>
+        `;
+        itemsList.appendChild(row);
+      });
+    }
+
+    function calculateTotal() {
+      let total = 0;
+      ITEMS.forEach((item) => {
+        const checkbox = document.getElementById(`chk-${item.id}`);
+        const qtyInput = document.getElementById(`qty-${item.id}`);
+        let qty = parseInt(qtyInput.value, 10);
+
+        if (isNaN(qty) || qty < 0) {
+          qty = 0;
+          qtyInput.value = 0;
+        }
+
+        if (checkbox.checked) {
+          total += item.price * qty;
+        }
+      });
+
+      totalDisplay.textContent = formatCurrency(total);
+    }
+
+    itemsList.addEventListener("change", (e) => {
+      if (e.target.matches('input[type="checkbox"]')) {
+        calculateTotal();
+      }
+    });
+
+    itemsList.addEventListener("input", (e) => {
+      if (e.target.matches(".qty-input")) {
+        const checkbox = document.getElementById(`chk-${e.target.dataset.id}`);
+        const qty = parseInt(e.target.value, 10);
+        if (!isNaN(qty) && qty > 0 && !checkbox.checked) {
+          checkbox.checked = true;
+        }
+        calculateTotal();
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      ITEMS.forEach((item) => {
+        document.getElementById(`chk-${item.id}`).checked = false;
+        document.getElementById(`qty-${item.id}`).value = 1;
+      });
+      calculateTotal();
+    });
+
+    renderItems();
+    calculateTotal();
+  </script>
+</body>
+</html>
